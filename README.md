@@ -2,6 +2,8 @@
 
 A runnable version of the Mutu spec v0.5.2 rules. Pretend coins. Nothing here is worth money.
 
+Design moved since this code. Current plan is folded payouts. 2% to commons. Rest split between block finder and mining work. No separate dividend pool. This old testnet still runs the old 49/28/23 rules. Code and current plan do not match yet.
+
 Start with LAUNCH_GUIDE.md. Written for someone who doesn't code. Copy-paste the whole way.
 
 ## What's here
@@ -30,7 +32,7 @@ Demo finishes with conservation OK in all 7 windows. Activation at window 2. Del
 
 ## What it can't do yet
 
-One process, fake peers. No network layer yet. Stratum jobs are Bitcoin-format with a stub coinbase, so shares get counted but headers aren't validated yet. Fresh keys every run. No persistence across demo runs. Float accounting, not integer units. All of that is v0.2+ work, before any independent audit.
+One process, fake peers. No network layer yet. Stratum jobs are Bitcoin-format with a stub coinbase, so shares get counted but headers aren't validated yet. Fresh keys every run. No persistence across demo runs. Float accounting, not integer units. All of that is v0.2+ work.
 
 ## Scope
 
