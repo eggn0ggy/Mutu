@@ -203,9 +203,24 @@ Founder decisions, Oct 31, 2026.
   628 tests. Launch gate checklist updated. Verdict stays
   not launch-ready: hardware proofs, calibration, seed
   operators, repo push, and soak still stand open.
-- Public README now states folded payouts honestly.
-  Old testnet code in the public repo still runs old rules.
-  Code and current plan do not match there yet.
+- Public repo synced Dec 30, 2026: v034 prototype and this
+  spec sheet pushed through Tor as de65944, 88 files.
+- Quantum-resistant hybrid signatures built in v035:
+  every signature carries Ed25519 plus ML-DSA-44, the
+  standardized post-quantum scheme, and both must verify.
+  A quantum computer breaking one scheme gains nothing
+  while the other holds. No absolute resistance claim
+  stands. Addresses keep the full 256-bit hash. Paper
+  words still restore the same identity. Cost measured:
+  registration about 8 KB, twenty registrations under
+  8 percent of a block, roughly 257 one-input spends per
+  2 MB block, verify well under a millisecond per
+  signature on the build machine. SHA-256 mining stands
+  unchanged: quantum search only gains a square-root
+  speedup, difficulty adjusts, and the cap, bond, wait,
+  and queue bind a quantum miner to the same rules.
+  Node software needs cryptography package version 47
+  or newer for ML-DSA support.
 
 ## What is not proven
 
@@ -226,8 +241,11 @@ Founder decisions, Oct 31, 2026.
   Provisional bits come from simulation only.
 - Real seed operators. Model decided, operators not yet
   recruited, shipped list holds zero addresses.
-- Public testnet soak and repo sync push. Sync approved,
-  push still waits on founder action through Tor.
+- Public testnet soak. Repo sync for v034 pushed Dec 30,
+  2026; v035 push waits on founder action through Tor.
+- Pi-class timing for hybrid signature verification.
+  Build-machine timing stands measured; small-controller
+  timing stands as estimate until hardware runs it.
 
 ## Timeline, honest estimate
 

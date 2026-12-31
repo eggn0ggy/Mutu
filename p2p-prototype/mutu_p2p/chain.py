@@ -433,7 +433,8 @@ class ChainState:
             _window_end = _window * WINDOW_BLOCKS
             _maturity = _window_end + WINDOW_BLOCKS
             _producer_addr = block["header"]["producer"]
-            _commons_addr = "mutu" + "0" * 36
+            from .signing import COMMONS_ADDRESS as _COMMONS_ADDR
+            _commons_addr = _COMMONS_ADDR
             # UTXO tx fees in this block, validated against the set.
             _fees_u = 0
             _spent = set()

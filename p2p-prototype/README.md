@@ -106,9 +106,10 @@ a mainnet node, and it shares no state with the frozen testnet chain.
 ## Requirements
 
 - Python 3.10 or newer.
-- The `cryptography` package. The frozen testnet already requires it,
-  so a testnet PC already has it. If missing, install with:
-  `python -m pip install cryptography`
+- The `cryptography` package, version 47 or newer. ML-DSA
+  post-quantum signatures (v035) need that floor; older releases
+  lack the ML-DSA module and fail at import. Install or upgrade
+  with: `python -m pip install "cryptography>=47"`
 
 Demo keys are derived from the `--node-seed` value. Demo keys hold no
 value. Never use a demo seed outside a demo run.
@@ -2845,6 +2846,99 @@ Run the v034 tests alone with:
 
 ```
 python -m unittest tests.test_launch_decisions_v034 -v
+```
+
+
+## Quantum-resistant hybrid signatures v035
+
+Founder direction Dec 30, 2026: build quantum-resistant
+signatures next. Internal testing only, not an audit, not
+launch-ready. No absolute resistance claim stands.
+
+What a large quantum computer could break before: Ed25519
+signature maths, through Shor's algorithm. Forged signatures
+mean forged spends, registrations, and exits wherever a public
+key stands exposed.
+
+What stands now: every signature carries two independent
+signatures and both must verify. Ed25519 (64 bytes) plus
+ML-DSA-44 (FIPS 204, 2,420 bytes) through the maintained
+`cryptography` package, version 47 or newer. No homebrew
+cryptography. Breaking one scheme gains nothing while the
+other holds. ML-DSA-44 over ML-DSA-65 stands as a proposal
+under founder trust instruction, veto stands: category 2
+security at the smallest standardized size. ML-DSA-65 would
+add about 640 public-key bytes and 889 signature bytes per
+signature for category 3. SLH-DSA (FIPS 205, hash-based)
+stands as the conservative alternative; signatures run far
+larger, so size cost rules it out as the default here.
+
+Format changes, all versioned for planned migration:
+
+- Public bundle v2: version byte, Ed25519 public key,
+  ML-DSA-44 public key. 1,345 bytes, 2,690 hex chars.
+- Signature bundle v2: version byte, both signatures.
+  2,485 bytes, 4,970 hex chars. Signed bytes bind the public
+  bundle hash and a domain string; ML-DSA also takes a
+  context string. Swapped keys, mixed components, and
+  cross-type replay reject.
+- Address v2: `mutu2` plus the full 64-hex SHA-256
+  commitment. The old address truncated the hash to 36 hex
+  chars. Legacy format verifies nowhere in consensus.
+  Launch has not happened and no dormant coins exist, so
+  fresh identities use v2 from genesis and old testnet
+  state does not carry over.
+- Transfer, UTXO, registration, and exit transactions carry
+  version 2. Version 1 shapes reject.
+- One 32-byte master seed derives both keys through
+  domain-separated hashing. Paper recovery words, the
+  encrypted wallet vault, guided join, and deterministic
+  demo seeds restore the identical hybrid identity from the
+  same single secret. Locked-node behavior stands unchanged:
+  sync, relay, status, and mining continue locked; spending
+  and signing wait for unlock.
+- ML-DSA signing is randomized. Rebuilt transactions share
+  a txid and differ in signature bytes. Submit-inbox
+  duplicate handling treats same-content re-drops as no-ops.
+
+Measured cost, this machine, JSON hex encoding:
+
+- Registration about 7,955 bytes. Twenty registrations,
+  the per-block cap, total about 159 KB, under 8 percent
+  of the 2 MB block cap.
+- One-input UTXO transaction about 8,172 bytes. A 2 MB
+  block holds roughly 257 such transactions.
+- Sign about 0.50 ms, verify about 0.68 ms per hybrid
+  signature here. A full block of 257 spends verifies in
+  roughly 0.18 seconds here. Pi-class hardware runs slower;
+  any Pi figure stands as an estimate, not a measurement,
+  until hardware runs it. Block interval is 10 minutes, so
+  verification headroom stands wide under any sane estimate.
+- Wallet default fee rises to 20,000 units so a hybrid
+  transaction clears the 1 unit/vB floor. That is 0.0002
+  mutu. Fee floor rule stands unchanged.
+- Stored wallet public material grows from 64 to 2,690 hex
+  chars in state. Secret material stays 32 bytes.
+
+SHA-256 proof-of-work stands unchanged. Grover's algorithm
+gives a square-root speedup against hash search, not a
+break. Difficulty retarget absorbs faster search, and the
+credited-work cap, bond, 56-day wait, and queue bound any
+quantum miner to the same capped-system rules. Changing the
+hash would break stock Gamma plug-and-play for near-zero
+gain.
+
+Honest limits: ML-DSA library support stands young
+(`cryptography` 47 floor), parameter choice stands as a
+proposal, future cryptanalysis can weaken either scheme,
+and versioned formats exist so migration stays planned.
+Quantum resistance of signatures does not cover Tor,
+network metadata, or a compromised machine.
+
+Run the v035 tests alone with:
+
+```
+python -m unittest tests.test_hybrid_quantum_v035 -v
 ```
 
 

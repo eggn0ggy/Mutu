@@ -94,7 +94,16 @@ from .registration import (
     is_software_registration,
     software_registration_message,
 )
-from .signing import address_of_pub, compute_txid, tx_signing_message, verify_signature
+from .signing import (
+    PUB_HEX_LEN,
+    SIG_HEX_LEN,
+    TX_VERSION,
+    address_of_pub,
+    compute_txid,
+    is_valid_address,
+    tx_signing_message,
+    verify_signature,
+)
 
 
 def _close(a, b, tol=TOL):
@@ -192,12 +201,7 @@ def _finite_number(value, bound=1e15):
 
 
 def _is_address(value):
-    return (
-        isinstance(value, str)
-        and len(value) == 40
-        and value.startswith("mutu")
-        and all(ch in _HEX64 for ch in value[4:])
-    )
+    return is_valid_address(value)
 
 
 def header_structure_ok(header, difficulty_enabled=True):
@@ -427,8 +431,8 @@ def validate_payouts_activation(block, systems, activation_for_block):
 
 
 LEGACY_TX_FIELDS = frozenset(
-    {"txid", "sender", "sender_pub", "recipient", "amount", "fee",
-     "nonce", "signature"}
+    {"version", "txid", "sender", "sender_pub", "recipient",
+     "amount", "fee", "nonce", "signature"}
 )
 
 
@@ -447,6 +451,8 @@ def validate_tx(tx, balances, seen_txids):
         return False, "tx not an object"
     if set(tx) != LEGACY_TX_FIELDS:
         return False, "bad tx field set"
+    if tx["version"] != TX_VERSION:
+        return False, "unsupported tx version"
     amount = tx["amount"]
     fee = tx["fee"]
     sender = tx["sender"]
@@ -467,9 +473,9 @@ def validate_tx(tx, balances, seen_txids):
         return False, "bad txid"
     if txid in seen_txids:
         return False, "replayed txid"
-    if not _is_hex(sender_pub, 64):
+    if not _is_hex(sender_pub, PUB_HEX_LEN):
         return False, "bad sender key"
-    if not _is_hex(signature, 128):
+    if not _is_hex(signature, SIG_HEX_LEN):
         return False, "bad signature"
     if not isinstance(nonce, str) or not (1 <= len(nonce) <= 64):
         return False, "bad nonce"
@@ -557,6 +563,8 @@ def validate_software_registration(
         if extra:
             return False, "registration unexpected field %s" % extra[0]
         return False, "registration field set mismatch"
+    if tx.get("version") != 2:
+        return False, "unsupported registration version"
     rejoin_nonce = tx.get("rejoin_nonce")
     if rejoin_nonce is not None and not (
         isinstance(rejoin_nonce, str)
@@ -576,7 +584,7 @@ def validate_software_registration(
         return False, "bad registration txid"
     if txid in seen_txids:
         return False, "replayed txid"
-    if not _is_hex(identity_pub, 64):
+    if not _is_hex(identity_pub, PUB_HEX_LEN):
         return False, "bad identity public key"
     if not _is_address(payout_address):
         return False, "bad payout address"
@@ -593,7 +601,7 @@ def validate_software_registration(
         != txid
     ):
         return False, "registration txid mismatch"
-    if not _is_hex(identity_sig, 128):
+    if not _is_hex(identity_sig, SIG_HEX_LEN):
         return False, "bad identity signature"
     if not verify_signature(
         identity_pub,
@@ -673,7 +681,7 @@ def _validate_daa_registration(
     }:
         return False, "bad registration field set"
     try:
-        if len(canonical_json(tx).encode()) > 4096:
+        if len(canonical_json(tx).encode()) > 32768:
             return False, "registration over size cap"
     except (TypeError, ValueError, RecursionError):
         return False, "registration not serializable"
@@ -689,9 +697,10 @@ def _validate_daa_registration(
         return False, "bad registration txid"
     if txid in seen_txids:
         return False, "replayed txid"
-    if not _is_hex(identity_pub, 64) or not _is_hex(nullifier, 64):
+    if not _is_hex(identity_pub, PUB_HEX_LEN) or not _is_hex(nullifier, 64):
         return False, "bad registration key material"
-    if not _is_hex(group_sig, 128) or not _is_hex(identity_sig, 128):
+    if not _is_hex(group_sig, SIG_HEX_LEN) or not _is_hex(
+            identity_sig, SIG_HEX_LEN):
         return False, "bad registration signature"
     if not isinstance(root_id, str) or not (1 <= len(root_id) <= 64):
         return False, "bad root id"

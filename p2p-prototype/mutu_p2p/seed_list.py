@@ -60,7 +60,12 @@ import os
 
 from .block import canonical_json
 from .peer import valid_addr
-from .signing import sign_message, verify_signature
+from .signing import (
+    PUB_HEX_LEN,
+    SIG_HEX_LEN,
+    sign_message,
+    verify_signature,
+)
 
 SEED_LIST_FORMAT = "mutu-seed-list-1"
 MAX_SEED_FILE_BYTES = 256 * 1024
@@ -172,9 +177,9 @@ def parse_seed_list(raw, source_label="seed"):
         sig = signature.get("sig")
         if (
             not isinstance(signer_pub, str)
-            or len(signer_pub) != 64
+            or len(signer_pub) != PUB_HEX_LEN
             or not isinstance(sig, str)
-            or len(sig) != 128
+            or len(sig) != SIG_HEX_LEN
         ):
             raise SeedListError("signature field malformed")
         try:

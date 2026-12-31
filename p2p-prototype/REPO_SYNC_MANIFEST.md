@@ -1,9 +1,9 @@
 # Repo sync manifest
 
-Status date: Dec 30, 2026. Prototype version: v034.
-Founder decision Dec 30, 2026: repo sync approved after
-launch decisions coded. Decisions stand coded in v034.
-No push has run. Founder pushes through Tor with a
+Status date: Dec 30, 2026. Prototype version: v035.
+v034 sync pushed Dec 30, 2026 as de65944 through Tor,
+88 files. v035 hybrid quantum-resistant signatures coded
+after that push. Founder pushes v035 through Tor with a
 founder-approved commit message. Push contents below
 stand as the exact proposed public tree additions and
 updates from the workspace.
@@ -87,6 +87,7 @@ match workspace-relative paths listed here.
 - `p2p-prototype/tests/test_fuzz_resource_v030.py`
 - `p2p-prototype/tests/test_guided_join_v027.py`
 - `p2p-prototype/tests/test_header_difficulty_v029.py`
+- `p2p-prototype/tests/test_hybrid_quantum_v035.py`
 - `p2p-prototype/tests/test_launch_decisions_v034.py`
 - `p2p-prototype/tests/test_launch_v032.py`
 - `p2p-prototype/tests/test_mempool.py`
@@ -103,7 +104,7 @@ match workspace-relative paths listed here.
 - `p2p-prototype/tests/test_validation.py`
 - `p2p-prototype/tests/test_wallet_encryption_v033.py`
 
-File count in proposed inclusion list: 87 prototype
+File count in proposed inclusion list: 88 prototype
 files plus the spec sheet. Count includes
 `p2p-prototype/REPO_SYNC_MANIFEST.md` itself and
 `p2p-prototype/LAUNCH_GATES.md`.
@@ -165,5 +166,7 @@ recruited independent operators, never invented.
 3. Confirm seed files hold zero real addresses.
 4. Run full prototype test suite from a fresh extract.
 5. Confirm AxeOS launcher rule fields stand intact.
-6. Founder approval recorded Dec 30, 2026. Founder push
-   through Tor and founder-approved commit message remain.
+6. Founder push through Tor and founder-approved commit
+   message remain for v035. Dependency note for node
+   operators: `cryptography` version 47 or newer stands
+   required for ML-DSA support.

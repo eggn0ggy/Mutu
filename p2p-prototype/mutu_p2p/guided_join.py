@@ -11,7 +11,8 @@ submission all reject before backup verification passes. No skip
 path exists in the state machine.
 
 Identity generation happens locally. A 16-byte seed generates
-the Ed25519 identity key on the local machine. Seed and private
+the hybrid Ed25519 + ML-DSA-44 identity key (v035) on
+the local machine. Seed and private
 key stay in local process memory and the local guided state
 file. Registration transaction carries public key, derived
 payout address, declared device rate, and identity signature

@@ -45,9 +45,6 @@ import json
 import os
 import time
 
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-
 from .block import GENESIS_HASH
 from .chain import ChainState
 from .params import (
@@ -59,7 +56,7 @@ from .params import (
 from .daa import is_registration
 from .exit_tx import is_exit_tx
 from .mempool import Mempool
-from .signing import address_of_pub
+from .signing import address_of_pub, public_from_priv
 from .wallet_vault import WalletSession, WalletVaultError
 
 STATE_VERSION = 2
@@ -125,15 +122,17 @@ def write_atomic(path, payload, warned, sleep, backup_payload=None):
 
 
 def wallet_pub_from_priv(priv_hex):
-    """Public key hex for a private key hex. None when unparseable."""
+    """Hybrid public bundle hex for a master seed hex.
+
+    None when unparseable or not exactly 32 bytes. The stored
+    private material stays one 32-byte master seed (v035), so
+    vault records and paper recovery restore the identical
+    hybrid identity without format growth in the secret itself.
+    """
     try:
-        key = Ed25519PrivateKey.from_private_bytes(bytes.fromhex(priv_hex))
+        return public_from_priv(bytes.fromhex(priv_hex))
     except Exception:
         return None
-    pub = key.public_key().public_bytes(
-        serialization.Encoding.Raw, serialization.PublicFormat.Raw
-    )
-    return pub.hex()
 
 
 def node_state_to_dict(node, wallet_priv_hex, wallet_pub_hex,

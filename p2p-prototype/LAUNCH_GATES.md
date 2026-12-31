@@ -1,6 +1,6 @@
 # Launch gates
 
-Status date: Dec 30, 2026. Prototype version: v034.
+Status date: Dec 30, 2026. Prototype version: v035.
 Verdict: not launch-ready. Public testnet readiness also
 stands incomplete. Internal testing hardens tested paths
 only. Nothing here counts as a security audit, and no
@@ -31,12 +31,13 @@ and an unblock path.
 | Commons rules | PASS | Founder decision Dec 30, 2026: commons locked at launch, voting later by voluntary fork. Commons outputs reject every spend in consensus for activated, waiting, and exited signers. No vote transaction exists. Proposal logic from v032 stays testnet-flagged with zero consensus effect, proven by test. Commons holds no power over issuance, cap, payouts, eligibility, or consensus rules. | Spending rules land later through voluntary fork, designed against real network data. Locked balance grows until then. |
 | Exit rules | PASS | Founder decision Dec 30, 2026: exit with notice, bond back, cooldown. Exit transaction wired into consensus: two-window notice, queue place lost at notice, bond and escrow release at exit effect, zero earnings forfeit, registry removal at effect, two-window cooldown, full-path rejoin with fresh bond, credited-work wait, 10 TH-days bar, and queue. Replay, mempool, template, UTXO lock conversion, and persistence covered by tests, including queue-dodge and bond-cycling attacks. | Keep suite green. Known limits: deferred-attestation identities with payout address apart from identity key cannot exit under the identity-match rule; guided-join rejoin nonce wiring stands open. |
 | 10 TH-days bar | PASS | Founder decision Dec 30, 2026: enforce the 10 TH-days minimum work bar. Credited work amount accumulates per block; qualification requires bond, work blocks, and at least 10 TH-days. A Gamma at 1.2 TH/s reaches 67.2 TH-days across 56 days. A trickle system at 0.1 TH/s reaches 5.6 and does not qualify on schedule. Exact-boundary tests pass. | Keep suite green. |
+| Quantum-resistant signatures | PASS | Hybrid Ed25519 + ML-DSA-44 (FIPS 204) signatures wired through wallet transfers, UTXO spends, software registration, exit, guided join identity, seed-list signing, stratum identity shares, and deferred-attestation scaffolding (v035). Both components must verify; Ed-only, PQ-only, swapped-component, truncated, oversized, version-downgrade, and cross-type replay material reject in tests/test_hybrid_quantum_v035.py. Address v2 keeps the full 256-bit hash commitment. One 32-byte master seed derives both keys, so paper recovery and the wallet vault restore the identical hybrid identity. Measured: registration about 7,955 bytes, 20 registrations about 159 KB against the 2 MB block cap, one-input UTXO transaction about 8,172 bytes (roughly 257 per block), sign about 0.50 ms and verify about 0.68 ms on the build machine. SHA-256 proof-of-work stands unchanged: Grover gives a square-root speedup, retarget plus cap, bond, wait, and queue bound a quantum miner. | Keep suite green. Dependency floor: `cryptography` 47 or newer for ML-DSA support; older releases fail at import, so node setup must install or upgrade before first run. ML-DSA-44 parameter choice stands as a proposal, founder veto stands; ML-DSA-65 costs about 640 more public-key bytes and 889 more signature bytes per signature. Pi-class verify timing stands as estimate until hardware runs it. No absolute resistance claim: future cryptanalysis can weaken either scheme, versioned formats keep migration planned. |
 | Node wallet encryption | PASS | Node wallet private key and element secret encrypt under passphrase in state version 2 (v033): scrypt plus ChaCha20-Poly1305, same envelope as guided seed (v031). Plaintext state migrates in place with backup scrubbing. Locked node syncs, relays, reports status, and mines; spending waits for unlock. | Keep suite green. Passphrase choice and paper backup stay operator duties. Unlocked process memory and copies elsewhere on disk stay outside file encryption. |
 | Tor plus Gamma real | FAIL | Tor sync between two machines stands proven from earlier runs. Gamma shares stand proven against the stratum bridge. Combined Tor plus Gamma run on real hardware stands unproven. Difficulty calibration rides on the same session. | Hardware session in Virginia: Gamma, controller, Tor transport, activation mode, matching status files, calibration measurement. |
 | Three real machines | FAIL | Three-node churn passes in simulation (v022). Eclipse resistance passes in simulation with an honest anchor (v028). Three real machines over Tor stand unproven. | P16s node setup completion, then three-machine Tor run with dropout and rejoin, status and snapshot agreement recorded. |
 | Real 56-day run | FAIL | Activation timing passes in compressed simulation. Real 56-day credited-work run stands unproven. | Calendar run from registration through activation on real hardware. |
 | Public testnet soak | BLOCKED | Founder decision Dec 30, 2026: soak until gates pass, no fixed date. No public testnet runs yet. Soak checklist below publishes the ending evidence. | Close seed operator, repo sync, Tor plus Gamma, and calibration gates, then public soak with strangers joining, incident log, restart and reorg observation, until every soak gate passes. |
-| Repo sync | BLOCKED | Founder decision Dec 30, 2026: repo sync approved after launch decisions coded. REPO_SYNC_MANIFEST.md refreshed to v034 with exact inclusions and exclusions, snapshots and names excluded, greps clean. No push has run. Public repo old testnet code still runs old rules; code and current plan mismatch there. | Founder pushes through Tor with a founder-approved commit message, then verification of public tree against manifest. |
+| Repo sync | BLOCKED | v034 sync pushed Dec 30, 2026 as de65944 through Tor, 88 files, public tree verified against manifest. v035 hybrid signatures coded after that push; REPO_SYNC_MANIFEST.md refreshed to v035. Public repo therefore lags one version until the next push. | Founder pushes v035 through Tor with a founder-approved commit message, then verification of public tree against manifest. |
 | P16s node setup | BLOCKED | Node setup on the P16s machine stands started and incomplete. No verified node run from that machine stands recorded. | Complete machine setup, run node, record status output, join two-node or Tor run. |
 
 ## Founder decisions, Dec 30, 2026
@@ -168,6 +169,7 @@ most-work selection, churn reconvergence, activation and
 queue maths, software registration, attack regressions,
 eclipse resistance with honest anchor, fuzz and resource
 bounds, encrypted guided seed, node wallet encryption,
+hybrid quantum-resistant signatures,
 local submit inbox, seed list mechanism, commons locked
 in consensus, exit and rejoin in consensus, difficulty
 default-on with clamped retarget, registration cap,
@@ -178,4 +180,4 @@ Unproven: Tor plus Gamma together, difficulty
 calibration on real hardware, three real machines,
 real 56-day run, public testnet soak, real scale,
 patient attacker behaviour, seed operator operation,
-repo sync push.
+v035 repo sync push, Pi-class hybrid verify timing.

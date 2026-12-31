@@ -1,7 +1,7 @@
 """Software-identity registration for the Mutu prototype (v025).
 
-Launch joining path. A new system generates one Ed25519 identity
-keypair in software, derives the payout address from the identity
+Launch joining path. A new system generates one hybrid Ed25519 + ML-DSA-44
+identity keypair in software (v035), derives the payout address from the identity
 public key, and signs one registration transaction. No attestation
 field, no vendor credential, and no chip proof take part. Stock
 hardware with a software identity registers, counts work, escrows
@@ -39,13 +39,14 @@ from .block import canonical_json
 from .signing import address_of_pub, sign_message
 
 SOFTWARE_KIND = "software"
-MAX_SOFTWARE_REGISTRATION_BYTES = 1024
+MAX_SOFTWARE_REGISTRATION_BYTES = 16384
 MAX_DEVICE_TH = 1000.0
 
 SOFTWARE_REGISTRATION_FIELDS = frozenset(
     {
         "type",
         "kind",
+        "version",
         "txid",
         "identity_pub",
         "payout_address",
@@ -79,7 +80,8 @@ def software_registration_message(
     """
     content = {
         "device_th": device_th,
-        "domain": "mutu-software-registration",
+        "domain": "mutu-software-registration-v2",
+        "version": 2,
         "identity_pub": identity_pub,
         "payout_address": payout_address,
     }
@@ -104,6 +106,7 @@ def compute_software_registration_txid(
         "kind": SOFTWARE_KIND,
         "payout_address": payout_address,
         "type": "registration",
+        "version": 2,
     }
     if rejoin_nonce is not None:
         content["rejoin_nonce"] = rejoin_nonce
@@ -133,6 +136,7 @@ def build_software_registration(
     tx = {
         "type": "registration",
         "kind": SOFTWARE_KIND,
+        "version": 2,
         "txid": txid,
         "identity_pub": identity_pub,
         "payout_address": payout_address,

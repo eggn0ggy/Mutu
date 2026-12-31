@@ -48,12 +48,23 @@ import re
 
 from .block import canonical_json
 from .params import WINDOW_BLOCKS
-from .signing import address_of_pub, sign_message, verify_signature
+from .signing import (
+    COMMONS_ADDRESS,
+    PUB_HEX_LEN,
+    SIG_HEX_LEN,
+    address_of_pub,
+    is_valid_address,
+    sign_message,
+    verify_signature,
+)
 
 UNITS_PER_COIN = 100_000_000
 DUST_UNITS = 1_000
 FEE_RATE_FLOOR_UNITS_PER_VB = 1
-WALLET_DEFAULT_FEE_UNITS = 250
+# Hybrid v2 inputs carry ~7.7 KB of hex key material in JSON,
+# so the 1 unit/vB floor needs a five-figure unit fee. Still
+# only 0.0002 mutu at the default below.
+WALLET_DEFAULT_FEE_UNITS = 20_000
 MATURITY_BLOCKS_MAINNET = 4_032
 SETTLEMENT_DELAY_BLOCKS = WINDOW_BLOCKS
 BOND_UNITS = 5 * UNITS_PER_COIN
@@ -119,7 +130,7 @@ def create_utxo_tx(priv_bytes, pub_hex, inputs, outputs, locktime=0, sequence=0)
     the full tx content with signatures blanked.
     """
     tx = {
-        "version": 1,
+        "version": 2,
         "inputs": [
             {"txid": txid, "vout": int(vout), "pub": pub_hex, "signature": ""}
             for txid, vout in inputs
@@ -188,7 +199,7 @@ def validate_utxo_tx(tx, utxo_set, height, spent_in_block, activated_addrs=None,
     outputs = tx["outputs"]
     locktime = tx["locktime"]
     sequence = tx["sequence"]
-    if not _is_int(version) or version != 1:
+    if not _is_int(version) or version != 2:
         return False, "unsupported version", 0
     # Count and range bounds run before hashing (v030), so a peer
     # transaction cannot force canonical encoding of unbounded
@@ -216,7 +227,8 @@ def validate_utxo_tx(tx, utxo_set, height, spent_in_block, activated_addrs=None,
             return False, "bad input txid", 0
         if not _is_int(inp["vout"]) or not (0 <= inp["vout"] < 2**32):
             return False, "bad input vout", 0
-        if not _is_hex(inp["pub"], 64) or not _is_hex(inp["signature"], 128):
+        if not _is_hex(inp["pub"], PUB_HEX_LEN) or not _is_hex(
+                inp["signature"], SIG_HEX_LEN):
             return False, "bad input key material", 0
     for out in outputs:
         if not isinstance(out, dict) or not (
@@ -247,9 +259,9 @@ def validate_utxo_tx(tx, utxo_set, height, spent_in_block, activated_addrs=None,
             return False, "bad input vout", 0
         pub = inp["pub"]
         signature = inp["signature"]
-        if not _is_hex(pub, 64):
+        if not _is_hex(pub, PUB_HEX_LEN):
             return False, "bad input pub", 0
-        if not _is_hex(signature, 128):
+        if not _is_hex(signature, SIG_HEX_LEN):
             return False, "bad signature", 0
         outpoint = (inp["txid"], inp["vout"])
         if outpoint in seen_inputs:
@@ -295,8 +307,7 @@ def validate_utxo_tx(tx, utxo_set, height, spent_in_block, activated_addrs=None,
             return False, "dust output", 0
         if lock != LOCK_SPENDABLE:
             return False, "normal tx outputs must be spendable", 0
-        if not isinstance(address, str) or not re.fullmatch(
-                r"mutu[0-9a-f]{36}", address):
+        if not is_valid_address(address):
             return False, "bad output address", 0
         total_out += amount
     if total_in < total_out:
@@ -441,7 +452,7 @@ def build_coinbase_tx(height, subsidy_units, producer_addr, fees_units,
         outputs.append({"amount": int(amount), "address": addr, "lock": LOCK_SPENDABLE,
                         "maturity_height": int(height)})
     tx = {
-        "version": 1,
+        "version": 2,
         "inputs": [{"txid": "0" * 64, "vout": 0xFFFFFFFF, "pub": "", "signature": ""}],
         "outputs": outputs,
         "locktime": 0,
@@ -456,10 +467,10 @@ def coinbase_txid_for_block(height, producer_addr, subsidy_units, fees_units):
     """Deterministic coinbase txid for a normal block, for UTXO set keys.
 
     Matches chain replay derivation exactly: commons address
-    mutu + 36 zeros, maturity = window_end + one prototype window.
+    mutu2 + 64 zeros, maturity = window_end + one prototype window.
     """
     window = window_of_height(height)
     maturity = window_end_height(window) + SETTLEMENT_DELAY_BLOCKS
     tx = build_coinbase_tx(height, subsidy_units, producer_addr, fees_units,
-                           "mutu" + "0" * 36, maturity, work_outputs=None)
+                           COMMONS_ADDRESS, maturity, work_outputs=None)
     return tx["txid"]

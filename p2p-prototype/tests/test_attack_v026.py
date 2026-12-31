@@ -133,7 +133,7 @@ class TestMalformedAttacks(AttackBase):
         cases = []
 
         tx = self.spend()
-        tx["version"] = 2
+        tx["version"] = 3
         cases.append(("version", self.resign(tx)))
 
         tx = self.spend()

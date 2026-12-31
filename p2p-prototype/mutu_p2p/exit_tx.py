@@ -34,13 +34,21 @@ behavior stands unchanged.
 import hashlib
 
 from .block import canonical_json
-from .signing import address_of_pub, sign_message, verify_signature
+from .signing import (
+    PUB_HEX_LEN,
+    SIG_HEX_LEN,
+    address_of_pub,
+    is_valid_address,
+    sign_message,
+    verify_signature,
+)
 
 EXIT_FIELDS = frozenset(
-    {"type", "txid", "address", "identity_pub", "fee", "signature"}
+    {"type", "version", "txid", "address", "identity_pub", "fee",
+     "signature"}
 )
 EXIT_FIELDS_WITH_NONCE = EXIT_FIELDS | {"exit_nonce"}
-MAX_EXIT_BYTES = 1024
+MAX_EXIT_BYTES = 16384
 MAX_EXIT_NONCE_LEN = 64
 
 _HEX64 = set("0123456789abcdef")
@@ -60,19 +68,15 @@ def _is_hex(value, length):
 
 
 def _is_address(value):
-    return (
-        isinstance(value, str)
-        and len(value) == 40
-        and value.startswith("mutu")
-        and all(ch in _HEX64 for ch in value[4:])
-    )
+    return is_valid_address(value)
 
 
 def compute_exit_txid(address, identity_pub, exit_nonce=None):
     """Deterministic exit id over content, not signatures."""
     content = {
         "address": address,
-        "domain": "mutu-exit",
+        "domain": "mutu-exit-v2",
+        "version": 2,
         "identity_pub": identity_pub,
         "type": "exit",
     }
@@ -103,6 +107,7 @@ def build_exit_tx(priv_bytes, identity_pub, exit_nonce=None):
     address = address_of_pub(identity_pub)
     tx = {
         "type": "exit",
+        "version": 2,
         "txid": compute_exit_txid(address, identity_pub, exit_nonce),
         "address": address,
         "identity_pub": identity_pub,
@@ -139,7 +144,7 @@ def validate_exit_tx(tx, registry, activation, seen_txids, config):
         return False, "exit over size cap"
     if set(tx) not in (EXIT_FIELDS, EXIT_FIELDS_WITH_NONCE):
         return False, "bad exit field set"
-    if tx.get("type") != "exit":
+    if tx.get("type") != "exit" or tx.get("version") != 2:
         return False, "bad exit type"
     txid = tx["txid"]
     address = tx["address"]
@@ -158,7 +163,7 @@ def validate_exit_tx(tx, registry, activation, seen_txids, config):
         return False, "replayed txid"
     if not _is_address(address):
         return False, "bad exit address"
-    if not _is_hex(identity_pub, 64):
+    if not _is_hex(identity_pub, PUB_HEX_LEN):
         return False, "bad identity public key"
     if address_of_pub(identity_pub) != address:
         return False, "exit address does not match identity key"
@@ -166,7 +171,7 @@ def validate_exit_tx(tx, registry, activation, seen_txids, config):
         return False, "exit fee must be zero"
     if compute_exit_txid(address, identity_pub, exit_nonce) != txid:
         return False, "exit txid mismatch"
-    if not _is_hex(signature, 128):
+    if not _is_hex(signature, SIG_HEX_LEN):
         return False, "bad exit signature"
     if not verify_signature(
         identity_pub, exit_signing_message(tx), signature

@@ -57,7 +57,24 @@ def drop_registration(inbox_dir, tx):
     path = os.path.join(inbox_dir, tx["txid"] + ".json")
     if os.path.exists(path):
         with open(path, "rb") as fh:
-            if fh.read() == payload:
+            existing = fh.read()
+        if existing == payload:
+            return path
+        # ML-DSA signing is randomized (v035): a rebuilt copy of
+        # the same registration carries fresh signature bytes
+        # under the same txid. Same content apart from signature
+        # fields is the same drop, a no-op, never an error.
+        try:
+            old = json.loads(existing.decode())
+        except (ValueError, UnicodeDecodeError):
+            old = None
+        if isinstance(old, dict):
+            def _strip(item):
+                return {
+                    k: v for k, v in item.items()
+                    if k not in ("identity_sig", "signature")
+                }
+            if _strip(old) == _strip(tx):
                 return path
         raise ValueError("inbox holds different content for txid")
     _atomic_write(path, payload)

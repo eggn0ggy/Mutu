@@ -121,10 +121,10 @@ class TestSoftwareElement(unittest.TestCase):
             elem.secret
         with self.assertRaises(AttributeError):
             elem.private_key
-        self.assertEqual(len(elem.identity_pub_hex()), 64)
+        self.assertEqual(len(elem.identity_pub_hex()), 2690)
         self.assertNotEqual(elem.identity_pub_hex(), elem.nullifier())
         sig = elem.sign(b"hello")
-        self.assertEqual(len(sig), 128)
+        self.assertEqual(len(sig), 4970)
 
     def test_nullifier_stable_across_attests(self):
         elem = element("seed-x")

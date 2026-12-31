@@ -92,7 +92,7 @@ class TestPeerUTXOSubmission(unittest.TestCase):
         self.assertIsNotNone(outpoint)
         txid, vout, amount = outpoint
         payment = 50_000
-        fee = 1_000
+        fee = 10_000
         tx = create_utxo_tx(
             priv_a, pub_a, [(txid, vout)],
             [{"amount": payment, "address": addr_b},
@@ -123,13 +123,13 @@ class TestPeerUTXOSubmission(unittest.TestCase):
         first = create_utxo_tx(
             priv_a, pub_a, [(txid, vout)],
             [{"amount": 50_000, "address": addr_b},
-             {"amount": amount - 50_000 - 1_000, "address": addr_a}])
+             {"amount": amount - 50_000 - 10_000, "address": addr_a}])
         send_from_b(self.node_b, first)
         self.assertIn(first["txid"], self.node_a.mempool)
         second = create_utxo_tx(
             priv_a, pub_a, [(txid, vout)],
             [{"amount": 60_000, "address": addr_b},
-             {"amount": amount - 60_000 - 1_000, "address": addr_a}])
+             {"amount": amount - 60_000 - 10_000, "address": addr_a}])
         send_from_b(self.node_b, second)
         self.assertNotIn(second["txid"], self.node_a.mempool)
         self.assertIn(first["txid"], self.node_a.mempool)
@@ -148,7 +148,7 @@ class TestPeerUTXOSubmission(unittest.TestCase):
         tx = create_utxo_tx(
             priv_a, pub_a, [(txid, vout)],
             [{"amount": 50_000, "address": addr_b},
-             {"amount": amount - 50_000 - 1_000, "address": addr_a}])
+             {"amount": amount - 50_000 - 10_000, "address": addr_a}])
         send_from_b(self.node_b, tx)
         self.assertIn(tx["txid"], self.node_a.mempool)
         send_from_b(self.node_b, tx)
@@ -196,7 +196,7 @@ class TestPeerUTXOImmature(unittest.TestCase):
         tx = create_utxo_tx(
             priv_a, pub_a, [(txid, vout)],
             [{"amount": 50_000, "address": addr_b},
-             {"amount": amount - 50_000 - 1_000, "address": addr_a}])
+             {"amount": amount - 50_000 - 10_000, "address": addr_a}])
         send_from_b(self.node_b, tx)
         self.assertNotIn(tx["txid"], self.node_a.mempool)
         peer = self.node_a.peers.by_node_id("node-b")

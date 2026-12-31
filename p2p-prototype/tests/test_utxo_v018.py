@@ -116,7 +116,7 @@ class TestUnitsAndSplits(unittest.TestCase):
 class TestCoinbaseStructure(unittest.TestCase):
     def test_normal_coinbase_order_and_sum(self):
         _priv, _pub, addr = wallet("test-a")
-        commons_addr = "mutu" + "0" * 36
+        commons_addr = "mutu2" + "0" * 64
         tx = build_coinbase_tx(5, 800_000_000, addr, 250, commons_addr, 80)
         self.assertEqual(tx["outputs"][0]["lock"], LOCK_COMMONS)
         self.assertEqual(tx["outputs"][0]["amount"], 16_000_000)
@@ -131,7 +131,7 @@ class TestCoinbaseStructure(unittest.TestCase):
     def test_settlement_coinbase_work_spendable_immediately(self):
         _priv, _pub, addr = wallet("test-a")
         _priv2, _pub2, addr2 = wallet("test-b")
-        commons_addr = "mutu" + "0" * 36
+        commons_addr = "mutu2" + "0" * 64
         tx = build_coinbase_tx(
             80, 800_000_000, addr, 0, commons_addr, 120,
             work_outputs=[(addr, 100_000), (addr2, 200_000)])
@@ -188,14 +188,14 @@ class TestUTXOTxValidation(unittest.TestCase):
             self.priv_a, self.pub_a,
             [(self.funding_txid, 0)],
             [{"amount": 50_000, "address": self.addr_b},
-             {"amount": 49_000, "address": self.addr_a}])
+             {"amount": 40_000, "address": self.addr_a}])
         ok, reason, fee = validate_utxo_tx(tx, utxo_set, 10, set(), {self.addr_a})
         self.assertTrue(ok, reason)
-        self.assertEqual(fee, 1_000)
+        self.assertEqual(fee, 10_000)
 
     def test_fee_below_rate_floor_rejected(self):
         utxo_set = funded_set(self.priv_a, self.pub_a, self.addr_a, 100_000)
-        # Fee 100 units on a ~300-byte tx is below 1 unit/vB floor.
+        # Fee 100 units on a hybrid v2 tx is below 1 unit/vB floor.
         tx = create_utxo_tx(
             self.priv_a, self.pub_a,
             [(self.funding_txid, 0)],
@@ -261,7 +261,7 @@ class TestUTXOTxValidation(unittest.TestCase):
             ("tx-mature", None), ("tx-escrow", None), ("tx-bond", None), ("tx-commons", None)):
             tx = create_utxo_tx(
                 self.priv_a, self.pub_a, [(txid, 0)],
-                [{"amount": 49_000, "address": self.addr_b}])
+                [{"amount": 39_000, "address": self.addr_b}])
             # At height 50, mature output is immature; escrow/bond/commons
             # are locked regardless of height when not activated.
             ok, _reason, _fee = validate_utxo_tx(tx, utxo_set, 50, set(), set())
@@ -269,19 +269,19 @@ class TestUTXOTxValidation(unittest.TestCase):
         # At height 80, mature output spends; escrow spends only when activated.
         tx = create_utxo_tx(
             self.priv_a, self.pub_a, [("tx-mature", 0)],
-            [{"amount": 49_000, "address": self.addr_b}])
+            [{"amount": 39_000, "address": self.addr_b}])
         ok, reason, _fee = validate_utxo_tx(tx, utxo_set, 80, set(), {self.addr_a})
         self.assertTrue(ok, reason)
         tx = create_utxo_tx(
             self.priv_a, self.pub_a, [("tx-escrow", 0)],
-            [{"amount": 49_000, "address": self.addr_b}])
+            [{"amount": 39_000, "address": self.addr_b}])
         ok, reason, _fee = validate_utxo_tx(tx, utxo_set, 80, set(), {self.addr_a})
         self.assertTrue(ok, reason)
         # Bond and commons never spend through a normal tx.
         for txid in ("tx-bond", "tx-commons"):
             tx = create_utxo_tx(
                 self.priv_a, self.pub_a, [(txid, 0)],
-                [{"amount": 49_000, "address": self.addr_b}])
+                [{"amount": 39_000, "address": self.addr_b}])
             ok, _reason, _fee = validate_utxo_tx(tx, utxo_set, 80, set(), {self.addr_a})
             self.assertFalse(ok, txid)
 
@@ -312,7 +312,7 @@ class TestMempoolUTXO(unittest.TestCase):
 
     def test_second_tx_same_outpoint_rejected(self):
         pool = Mempool()
-        ok, reason = pool.add_utxo(self._tx(50_000, 49_000), self.utxo_set, 10, {self.addr_a})
+        ok, reason = pool.add_utxo(self._tx(50_000, 40_000), self.utxo_set, 10, {self.addr_a})
         self.assertTrue(ok, reason)
         ok, _reason = pool.add_utxo(self._tx(60_000, 39_000), self.utxo_set, 10, {self.addr_a})
         self.assertFalse(ok)
@@ -328,11 +328,11 @@ class TestMempoolUTXO(unittest.TestCase):
                                 "lock": LOCK_SPENDABLE, "maturity_height": 0})
         tx_low = create_utxo_tx(
             self.priv_a, self.pub_a, [("fund-b", 0)],
-            [{"amount": 99_000, "address": self.addr_b}])
+            [{"amount": 90_000, "address": self.addr_b}])
         tx_high = create_utxo_tx(
             self.priv_a, self.pub_a, [("fund-c", 0)],
-            [{"amount": 90_000, "address": self.addr_b}])
-        # Both must clear the fee floor: low fee 1,000, high fee 10,000.
+            [{"amount": 70_000, "address": self.addr_b}])
+        # Both clear the hybrid fee floor: low 10,000, high 30,000.
         ok, reason = pool.add_utxo(tx_low, set_b, 10, {self.addr_a})
         self.assertTrue(ok, reason)
         ok, reason = pool.add_utxo(tx_high, set_c, 10, {self.addr_a})
@@ -345,7 +345,7 @@ class TestMempoolUTXO(unittest.TestCase):
                                 "lock": LOCK_SPENDABLE, "maturity_height": 0})
         tx_mid = create_utxo_tx(
             self.priv_a, self.pub_a, [("fund-d", 0)],
-            [{"amount": 95_000, "address": self.addr_b}])
+            [{"amount": 80_000, "address": self.addr_b}])
         ok, reason = pool.add_utxo(tx_mid, set_d, 10, {self.addr_a})
         self.assertTrue(ok, reason)
         self.assertNotIn(tx_low["txid"], pool.txs)
@@ -353,14 +353,14 @@ class TestMempoolUTXO(unittest.TestCase):
 
     def test_confirmed_tx_removed_and_conflict_pruned(self):
         pool = Mempool()
-        ok, reason = pool.add_utxo(self._tx(50_000, 49_000), self.utxo_set, 10, {self.addr_a})
+        ok, reason = pool.add_utxo(self._tx(50_000, 40_000), self.utxo_set, 10, {self.addr_a})
         self.assertTrue(ok, reason)
         txid = list(pool.txs.keys())[0]
         pool.apply_block({"txs": [pool.txs[txid]]})
         self.assertNotIn(txid, pool.txs)
         # Reorg-invalidated: input spent in new tip set.
         pool2 = Mempool()
-        ok, reason = pool2.add_utxo(self._tx(50_000, 49_000), self.utxo_set, 10, {self.addr_a})
+        ok, reason = pool2.add_utxo(self._tx(50_000, 40_000), self.utxo_set, 10, {self.addr_a})
         self.assertTrue(ok, reason)
         spent_set = funded_set(self.priv_a, self.pub_a, self.addr_a, 100_000)
         spent_set.spend((self.funding_txid, 0))
@@ -555,7 +555,7 @@ class TestMinedBlockUTXOSpend(unittest.TestCase):
             tx = create_utxo_tx(
                 priv_a, pub_a, [(txid, vout)],
                 [{"amount": 50_000, "address": addr_b},
-                 {"amount": amount - 50_000 - 1_000, "address": addr_a}])
+                 {"amount": amount - 50_000 - 10_000, "address": addr_a}])
             ok, reason = node.submit_utxo_tx(tx)
             self.assertTrue(ok, reason)
             block, reason = node.mine_block()

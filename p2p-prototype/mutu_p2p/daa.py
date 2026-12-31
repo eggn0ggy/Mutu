@@ -10,7 +10,8 @@ path.
 PROTOTYPE-ONLY construction, not a mainnet scheme. Read this header
 before reusing any of it outside the prototype.
 
-Construction: test-issuer Ed25519 credential. One group keypair per
+Construction: test-issuer hybrid Ed25519 + ML-DSA-44
+credential (v035 signature format, same scaffolding status). One group keypair per
 test root. The issuer signs a credential over an identity public key;
 a verifier checks that credential against the shared group public
 key. Verification proves group membership without revealing which
@@ -48,11 +49,13 @@ element object: the API exposes signing, never key bytes.
 import hashlib
 import secrets
 
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-
 from .block import canonical_json
-from .signing import keypair_from_seed, sign_message, verify_signature
+from .signing import (
+    keypair_from_seed,
+    public_from_priv,
+    sign_message,
+    verify_signature,
+)
 
 BASENAME = "mutu-registration"
 TEST_ROOT_ID = "test-root-1"
@@ -62,7 +65,7 @@ TEST_GROUP_SEED = "mutu-test-root-1"
 def credential_message(root_id, identity_pub):
     """Canonical bytes a group credential signature covers."""
     content = {
-        "domain": "mutu-group-credential",
+        "domain": "mutu-group-credential-v2",
         "identity_pub": identity_pub,
         "root_id": root_id,
     }
@@ -106,7 +109,7 @@ class SecureElement:
 
     Methods:
       identity_pub_hex() -> hex public key of the element identity key
-      sign(data) -> hex Ed25519 signature under the identity key
+      sign(data) -> hex hybrid signature under the identity key
       nullifier() -> hex nullifier for the fixed basename
       attest(root_id, group_sig) -> attestation dict
     """
@@ -136,12 +139,8 @@ class SoftwareElement(SecureElement):
         self._secret = bytes(secret)
         identity_priv = hashlib.sha256(self._secret + b"|identity").digest()
         self._identity_priv = identity_priv
-        # Derive the identity public key from the private bytes.
-        key = Ed25519PrivateKey.from_private_bytes(identity_priv)
-        pub_bytes = key.public_key().public_bytes(
-            serialization.Encoding.Raw, serialization.PublicFormat.Raw
-        )
-        self._identity_pub = pub_bytes.hex()
+        # Hybrid public bundle (v035) from the identity master seed.
+        self._identity_pub = public_from_priv(identity_priv)
 
     @classmethod
     def from_seed(cls, seed):

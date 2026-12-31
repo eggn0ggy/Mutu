@@ -831,8 +831,8 @@ class TestExitTxShapeV034(unittest.TestCase):
         self.assertTrue(is_exit_tx(tx))
         self.assertEqual(
             set(tx),
-            {"type", "txid", "address", "identity_pub", "fee",
-             "signature"},
+            {"type", "version", "txid", "address", "identity_pub",
+             "fee", "signature"},
         )
         self.assertEqual(tx["type"], "exit")
         self.assertEqual(tx["address"], addr)
@@ -1596,7 +1596,7 @@ class TestCommonsLockedV034(unittest.TestCase):
         locks = {
             out["lock"]
             for out in harness.chain.utxo_set.outputs.values()
-            if out["address"] == "mutu" + "0" * 36
+            if out["address"] == "mutu2" + "0" * 64
         }
         self.assertEqual(locks, {LOCK_COMMONS})
 

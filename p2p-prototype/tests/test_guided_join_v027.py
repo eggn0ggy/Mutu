@@ -121,7 +121,12 @@ class TestRecoveryEncoding(unittest.TestCase):
         self.assertEqual(restored.identity_pub, flow.identity_pub)
         self.assertEqual(restored.payout_address, flow.payout_address)
         restored.confirm_address(restored.payout_address)
-        self.assertEqual(restored.registration_tx(), flow.registration_tx())
+        # ML-DSA signing is randomized (v035): identity and txid
+        # match exactly, signature bytes legitimately differ.
+        self.assertEqual(
+            restored.registration_tx()["txid"],
+            flow.registration_tx()["txid"],
+        )
         priv, pub, addr = identity_from_seed(TEST_SEED)
         self.assertEqual((pub, addr), (flow.identity_pub, flow.payout_address))
         self.assertEqual(len(priv), 32)
@@ -214,7 +219,10 @@ class TestPersistenceAndAudit(unittest.TestCase):
             resumed = GuidedJoin.load(path, passphrase=PASS)
             self.assertEqual(resumed.step, STEP_ADDRESS_CONFIRMED)
             reference, _ref_words = confirmed_flow()
-            self.assertEqual(resumed.registration_tx(), reference.registration_tx())
+            self.assertEqual(
+                resumed.registration_tx()["txid"],
+                reference.registration_tx()["txid"],
+            )
             ok, reason = resumed.submit_registration(lambda tx: (True, ""))
             self.assertTrue(ok, reason)
             resumed = GuidedJoin.load(path, passphrase=PASS)

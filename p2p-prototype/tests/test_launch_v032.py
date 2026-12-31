@@ -568,7 +568,7 @@ class TestLaunchDocs(unittest.TestCase):
             "state",
             "onion",
             "old testnet",
-            "No push",
+            "de65944",
         ):
             self.assertIn(marker, text)
 
