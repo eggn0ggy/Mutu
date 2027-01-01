@@ -623,9 +623,15 @@ class Node:
             return [], []
         prev_hash = block["header"].get("prev_hash")
         if isinstance(prev_hash, str) and not self._orphan_gate(peer, h, prev_hash):
-            peer.ban_score += 1
-            if peer.ban_score >= 10:
-                return self._ban_locked(conn_id, peer, "orphan flooding")
+            # Excess orphans drop silently, never ban (v036).
+            # A catching-up node receives live tip blocks far
+            # ahead of its height while sync batches fill the
+            # gap; those honest blocks are orphans here and
+            # filled the per-peer cap, then the ban score
+            # banned the only honest peer mid-sync. The cap
+            # itself bounds memory; dropped blocks return
+            # through normal sync requests once the gap
+            # closes. Flooding gains nothing past the cap.
             return [], []
         status, reason = self.chain.add_block(block)
         if status == "invalid":

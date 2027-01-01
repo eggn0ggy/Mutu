@@ -146,6 +146,47 @@ Founder decisions, Oct 31, 2026.
   eggnoggy. Public pages keep personality and friendly voice.
   Technical deliverables keep impersonal voice.
 
+## Value with no liquidity
+
+- Nothing sells at launch. No exchange rate out the gate.
+  Miners first. Participation before price.
+- Bond coin never gets bought at the door. The 5-coin bond
+  fills from escrowed work earnings. Self-funded. Always.
+  New joiners bring work and patience, not purchase money.
+- Bond stays fixed at 5 coins. Founder decision Jan 1, 2027.
+  No scaling by era. Fixed is simpler and harder.
+- Every coin traces to capped small-miner work. No premine.
+  No cheap insider stack. History is the credibility.
+- Locked supply. Bond stays locked while a system stays
+  active. Escrow locks the first 56 days of earnings.
+  Tradable supply starts near zero and trickles, never floods.
+  First tradable coins appear only after first activations,
+  past day 56, minus locked bond, minus commons cut.
+- Scheduled scarcity. Issuance sits fixed on the mesa curve.
+  Epoch 0 pays 8 coins per block, about 1,152 coins per day,
+  about 420,480 per year. Miner share after commons: about
+  98 percent.
+- Bond fill at equal work, producer luck aside: under a day
+  at 100 systems, about 4 days at 1,000, about 44 days at
+  10,000, about 221 days at 50,000. Past roughly 12,000
+  systems, bond fill takes longer than the 56-day wait and
+  becomes the real gate. Fake identities get expensive in
+  time. Honest late joiners also wait longer. Accepted cost
+  of the fixed bond.
+- Locked bond totals: 5,000 coins at 1,000 systems, about
+  1.2 percent of year-one issuance. 50,000 at 10,000 systems,
+  about 11.9 percent. 250,000 at 50,000 systems, about
+  59.5 percent.
+- Price discovery starts peer to peer. Small amounts, person
+  to person, no exchange. Price reflects a network already
+  mining, not a launch pump.
+- Honest risk: no liquidity means near-zero price for months,
+  possibly longer. Miners pay electricity for coin with no
+  ready buyer. Stalled adoption leaves a hobby network, worth
+  little. Value compounds only if the miner base keeps
+  growing. Fun, low barriers, stock hardware carry the price,
+  indirectly, long before any listing could.
+
 ## What is proven
 
 - Two machines synced over Tor to height 381. Same tip.
@@ -242,7 +283,7 @@ Founder decisions, Oct 31, 2026.
 - Real seed operators. Model decided, operators not yet
   recruited, shipped list holds zero addresses.
 - Public testnet soak. Repo sync for v034 pushed Dec 30,
-  2026; v035 push waits on founder action through Tor.
+  2026; v035 pushed Dec 31, 2026.
 - Pi-class timing for hybrid signature verification.
   Build-machine timing stands measured; small-controller
   timing stands as estimate until hardware runs it.
